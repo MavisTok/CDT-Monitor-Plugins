@@ -59,3 +59,7 @@ HTTP 超时单位为秒，禁止跟随重定向和 Cookie，验证 TLS；持久�
 模拟测试不等于 iOS 运行验证。请检查覆写解析、表单参数保存、Tile、至少一个 cron 周期及编辑器手动调用。真实 ECS 启停需在自行填写凭据后针对明确的实例验证。
 
 依据：[覆写参数](https://stash.wiki/configuration/override)、[脚本接口](https://stash.wiki/script/syntax-and-interface)、[定时任务](https://stash.wiki/script/scheduled-tasks)、[Tile](https://stash.wiki/script/tile)。
+
+## 可选 WxPusher 通知
+
+四平台共用参数与重试逻辑，默认关闭；参数、外部数据发送说明与测试方式见[项目首页](../README.md)。

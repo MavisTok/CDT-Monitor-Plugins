@@ -47,6 +47,10 @@ var CDT = (function () {
     assert(typeof obj[key] === 'boolean', key + ' 必须是布尔值');
   }
   function https(value) { return typeof value === 'string' && /^https:\/\/[^\s/?#@]+(?::\d+)?(?:[/?#]|$)/i.test(value); }
+  // WxPusher personal and app modes, adapted from upstream v2.2.0.
+  function wxUIDs(value) {
+    return String(value || '').split(/[,，\r\n]/).map(function (uid) { return uid.trim(); }).filter(function (uid, i, list) { return uid && list.indexOf(uid) === i; });
+  }
   function validate(input) {
     assert(plain(input), '配置必须是 JSON 对象');
     var c = JSON.parse(JSON.stringify(input));
@@ -105,6 +109,24 @@ var CDT = (function () {
     booleanField(n, 'system', true);
     if (n.telegram === undefined) n.telegram = { enabled: false };
     if (n.webhook === undefined) n.webhook = { enabled: false };
+    if (n.wxpusher === undefined) n.wxpusher = { enabled: false };
+    assert(plain(n.wxpusher), 'WxPusher 通知配置必须是对象');
+    var w = n.wxpusher;
+    booleanField(w, 'enabled', false);
+    if (w.mode === undefined) w.mode = 'spt';
+    ['spt', 'appToken', 'uids'].forEach(function (key) {
+      if (w[key] === undefined) w[key] = '';
+      assert(typeof w[key] === 'string', 'WxPusher 参数类型无效');
+      w[key] = w[key].trim();
+    });
+    if (w.enabled) {
+      assert(w.mode === 'spt' || w.mode === 'app', 'WxPusher mode 必须为 spt 或 app');
+      if (w.mode === 'spt') assert(/^SPT_[A-Za-z0-9_-]{8,240}$/.test(w.spt), 'WxPusher SPT 无效');
+      else {
+        var uids = wxUIDs(w.uids);
+        assert(text(w.appToken) && !/\s/.test(w.appToken) && uids.length > 0 && uids.every(function (uid) { return /^UID_[A-Za-z0-9_-]+$/.test(uid); }), 'WxPusher AppToken 或 UID 无效');
+      }
+    }
     assert(plain(n.telegram) && plain(n.webhook), '通知配置必须是对象');
     booleanField(n.telegram, 'enabled', false);
     booleanField(n.webhook, 'enabled', false);
@@ -246,12 +268,12 @@ var CDT = (function () {
     if (config) {
       config.accounts.forEach(function (a) { [a.accessKeyId, a.accessKeySecret].forEach(function (v) { if (v) out = out.split(v).join('[REDACTED]'); }); });
       var n = config.notifications;
-      [n.telegram.botToken, n.webhook.url].forEach(function (v) { if (v) out = out.split(v).join('[REDACTED]'); });
+      [n.telegram.botToken, n.webhook.url, n.wxpusher && n.wxpusher.spt, n.wxpusher && n.wxpusher.appToken].concat(wxUIDs(n.wxpusher && n.wxpusher.uids)).forEach(function (v) { if (v) out = out.split(v).join('[REDACTED]'); });
       Object.keys(n.webhook.headers || {}).forEach(function (k) { var v = n.webhook.headers[k]; if (v) out = out.split(v).join('[REDACTED]'); });
     }
     return out.slice(0, 500);
   }
-  return { CONFIG_KEY: CONFIG_KEY, STATE_KEY: STATE_KEY, LOCK_KEY: LOCK_KEY, GiB: GiB, assert: assert, validate: validate, sha1: sha1, utf8: utf8, hmac: hmac, encode: encode, canonical: canonical, signature: signature, traffic: traffic, trafficClass: trafficClass, amount: amount, money: money, instanceStatus: instanceStatus, local: local, due: due, over: over, decide: decide, identity: identity, redact: redact };
+  return { CONFIG_KEY: CONFIG_KEY, STATE_KEY: STATE_KEY, LOCK_KEY: LOCK_KEY, GiB: GiB, assert: assert, validate: validate, wxUIDs: wxUIDs, sha1: sha1, utf8: utf8, hmac: hmac, encode: encode, canonical: canonical, signature: signature, traffic: traffic, trafficClass: trafficClass, amount: amount, money: money, instanceStatus: instanceStatus, local: local, due: due, over: over, decide: decide, identity: identity, redact: redact };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CDT;
 
@@ -311,7 +333,7 @@ var CDTPlatform = (function () {
   };
 })();
 
-var MODULE_PARAMETER_DEFAULTS = {"config_source":"module","account_id":"ecs-1","account_name":"ECS","access_key_id":"未设置","access_key_secret":"未设置","region_id":"cn-hongkong","instance_id":"未设置","site_type":"china","max_traffic_gib":"200","threshold_percent":"95","allow_control":"false","threshold_action":"notify","shutdown_mode":"KeepCharging","keep_alive":"false","schedule_enabled":"false","start_time":"08:00","stop_time":"23:00","billing":"false","ipv6":"false","daily_report_time":"21:00","timezone_offset_minutes":"480","request_timeout_seconds":"10","system_notification":"true","telegram_enabled":"false","telegram_base_url":"https://api.telegram.org","telegram_bot_token":"未设置","telegram_chat_id":"未设置","webhook_enabled":"false","webhook_url":"未设置","webhook_authorization":"未设置"};
+var MODULE_PARAMETER_DEFAULTS = {"config_source":"module","account_id":"ecs-1","account_name":"ECS","access_key_id":"未设置","access_key_secret":"未设置","region_id":"cn-hongkong","instance_id":"未设置","site_type":"china","max_traffic_gib":"200","threshold_percent":"95","allow_control":"false","threshold_action":"notify","shutdown_mode":"KeepCharging","keep_alive":"false","schedule_enabled":"false","start_time":"08:00","stop_time":"23:00","billing":"false","ipv6":"false","daily_report_time":"21:00","timezone_offset_minutes":"480","request_timeout_seconds":"10","system_notification":"true","telegram_enabled":"false","telegram_base_url":"https://api.telegram.org","telegram_bot_token":"未设置","telegram_chat_id":"未设置","webhook_enabled":"false","webhook_url":"未设置","webhook_authorization":"未设置","wxpusher_enabled":"false","wxpusher_mode":"spt","wxpusher_spt":"未设置","wxpusher_app_token":"未设置","wxpusher_uids":"未设置"};
 /* Parameter transport uses | separators, not query-string decoding: URLs with &,
  * tokens with +/= and literal percent signs remain intact after Surge substitution.
  * MODULE_PARAMETER_DEFAULTS is generated from module-parameters.json at build time. */
@@ -362,7 +384,8 @@ CDT.parseModuleArguments = function (argument) {
     notifications: {
       system: boolean('system_notification'),
       telegram: { enabled: boolean('telegram_enabled'), baseURL: values.telegram_base_url, botToken: values.telegram_bot_token, chatId: values.telegram_chat_id },
-      webhook: { enabled: boolean('webhook_enabled'), url: values.webhook_url, headers: headers }
+      webhook: { enabled: boolean('webhook_enabled'), url: values.webhook_url, headers: headers },
+      wxpusher: { enabled: boolean('wxpusher_enabled'), mode: values.wxpusher_mode, spt: values.wxpusher_spt, appToken: values.wxpusher_app_token, uids: values.wxpusher_uids }
     },
     accounts: [{
       id: values.account_id, name: values.account_name, enabled: true,
@@ -487,6 +510,7 @@ CDT.parseModuleArguments = function (argument) {
     if (n.system) channels.push('system');
     if (n.telegram.enabled) channels.push('telegram');
     if (n.webhook.enabled) channels.push('webhook');
+    if (n.wxpusher.enabled) channels.push('wxpusher');
     if (channels.length) state.outbox.push({ key: key, title: safe(title), body: safe(body), channels: channels, attempts: 0, at: new Date().toISOString() });
     state.outbox = state.outbox.slice(-30);
     var keys = Object.keys(state.notifications).sort(function (a, b) { return state.notifications[b] - state.notifications[a]; });
@@ -508,6 +532,8 @@ CDT.parseModuleArguments = function (argument) {
           } else if (channel === 'webhook' && n.webhook.enabled) {
             // Webhook may legitimately return 204 or plain text: use its own callback.
             await sendWebhook(event, n.webhook);
+          } else if (channel === 'wxpusher' && n.wxpusher.enabled) {
+            await sendWxPusher(event, n.wxpusher);
           }
           event.channels = event.channels.filter(function (v) { return v !== channel; });
         } catch (_) { event.attempts++; }
@@ -515,6 +541,22 @@ CDT.parseModuleArguments = function (argument) {
     }));
     state.outbox = state.outbox.filter(function (event) { return event.channels.length > 0; });
     save();
+  }
+  async function sendWxPusher(event, settings) {
+    // The endpoint is fixed to the official HTTPS host. Use the same guarded,
+    // no-cookie/no-redirect request path as other credential-bearing requests.
+    var root = 'https://wxpusher.zjiecode.com/api/send/message';
+    var uids = CDT.wxUIDs(settings.uids);
+    var personal = settings.mode === 'spt';
+    var payload = personal
+      ? { spt: settings.spt, content: event.title + '\n' + event.body, contentType: 1 }
+      : { appToken: settings.appToken, summary: Array.from(event.title).slice(0, 100).join(''), content: event.body, contentType: 1, uids: uids };
+    var r = await request({ url: root + (personal ? '/simple-push' : ''), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    function accepted(value) {
+      return value && value.code === 1000 && (!Object.prototype.hasOwnProperty.call(value, 'success') || value.success === true);
+    }
+    // A 2xx or top-level success alone is not delivery acceptance.
+    CDT.assert(accepted(r) && Array.isArray(r.data) && r.data.length === (personal ? 1 : uids.length) && r.data.every(accepted), 'WxPusher 未确认接收');
   }
   function sendWebhook(event, settings) {
     guard();

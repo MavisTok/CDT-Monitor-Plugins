@@ -6,7 +6,8 @@
   "notifications": {
     "system": true,
     "telegram": { "enabled": false, "baseURL": "https://api.telegram.org", "botToken": "", "chatId": "" },
-    "webhook": { "enabled": false, "url": "", "headers": {} }
+    "webhook": { "enabled": false, "url": "", "headers": {} },
+    "wxpusher": { "enabled": false, "mode": "spt", "spt": "", "appToken": "", "uids": "" }
   },
   "accounts": [
     {

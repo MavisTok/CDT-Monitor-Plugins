@@ -63,3 +63,21 @@ test('errors redact credential and notification header values', () => {
   const c = config(); c.notifications.webhook.headers = { Authorization: 'Bearer private' };
   assert.equal(C.redact('testAK testSecret Bearer private', c), '[REDACTED] [REDACTED] [REDACTED]');
 });
+
+test('WxPusher remains disabled in old configs, validates both opt-in modes and redacts credentials', () => {
+  const legacy = config();
+  assert.equal(C.validate(legacy).notifications.wxpusher.enabled, false);
+  const t = 'SPT_test_only1234', a = 'AT_test_only1234';
+  const c = config(); c.notifications.wxpusher = { enabled: true, mode: 'spt', spt: ' ' + t + ' ' };
+  assert.equal(C.validate(c).notifications.wxpusher.spt, t);
+  c.notifications.wxpusher = { enabled: true, mode: 'app', appToken: a, uids: 'UID_aaa，UID_bbb,UID_aaa' };
+  const w = C.validate(c);
+  assert.deepEqual(C.wxUIDs(w.notifications.wxpusher.uids), ['UID_aaa', 'UID_bbb']);
+  assert.equal(C.redact(a + ' UID_aaa', w), '[REDACTED] [REDACTED]');
+  assert.equal(C.redact(t, C.validate({ ...c, notifications: { wxpusher: { enabled: false, spt: t } } })), '[REDACTED]');
+  for (const bad of [
+    { enabled: true, mode: 'oops' }, { enabled: true, mode: 'spt', spt: 'not-a-token' },
+    { enabled: true, mode: 'app', appToken: a, uids: 'UID_aaa,bad' }, { enabled: true, mode: 'app', appToken: a, uids: '' },
+    { enabled: true, mode: 'app', appToken: '', uids: 'UID_aaa' }
+  ]) { c.notifications.wxpusher = bad; assert.throws(() => C.validate(c), /WxPusher/); }
+});

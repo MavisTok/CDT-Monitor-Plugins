@@ -16,6 +16,7 @@ async function run({ name = 'CDT-Refresh', env = {}, store = new Map(), cron, wi
     http: { post: async (url, options) => {
       requests.push({ url, options });
       if (failure) throw new Error('testSecret');
+      if (url.includes('wxpusher.')) return { status: 200, text: async () => JSON.stringify({ code: 1000, data: [{ code: 1000 }] }) };
       const p = Object.fromEntries(new URLSearchParams(options.body));
       if (!p.Action && hookFailure) throw new Error('offline');
       const json = p.Action === 'ListCdtInternetTraffic' ? { TrafficDetails: [{ BusinessRegionId: 'cn-hongkong', Traffic: C.GiB * 10 }] } : p.Action === 'DescribeInstanceStatus' ? { InstanceStatuses: { InstanceStatus: [{ InstanceId: 'i-test', Status: 'Running' }] } } : p.Action === 'DescribeInstances' ? { Instances: { Instance: [{ InstanceId: 'i-test', Ipv6Address: '2001:db8::5' }] } } : {};
@@ -101,4 +102,15 @@ test('Egern webhook retry retains events without repeating successful system not
   const next = await run({ name: 'CDT-Monitor', cron: '*/10 * * * *', env, store: first.store });
   assert.equal(JSON.parse(next.store.get('cdt.local.module-state.v1')).outbox.length, 0);
   assert.equal(next.notices.length, 0);
+});
+
+test('Egern WxPusher opt-in uses native strict TLS and manual redirect settings', async () => {
+  const env = { wxpusher_enabled: 'true', wxpusher_spt: 'SPT_demo_only1234' };
+  const panel = await run({ env }); assert.equal(panel.requests.some(v => v.url.includes('wxpusher.')), false);
+  const r = await run({ name: 'CDT-Notify-Test', env });
+  const call = r.requests.find(v => v.url.includes('wxpusher.'));
+  assert.equal(call.url, 'https://wxpusher.zjiecode.com/api/send/message/simple-push');
+  assert.equal(call.options.redirect, 'manual'); assert.equal(call.options.insecureTls, false);
+  assert.equal(call.options.credentials, 'omit');
+  assert.equal(JSON.parse(r.store.get('cdt.local.module-state.v1')).outbox.length, 0);
 });

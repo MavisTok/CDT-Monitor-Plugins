@@ -12,7 +12,7 @@
 https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/loon/CDT-Monitor.plugin
 ```
 
-v0.5.0 仓库名统一为 CDT-Monitor-Plugins，当前内部脚本固定到 `v0.5.1/loon/`。原用户保留参数后将插件来源更新为上述地址。测试未发布代码时，将本目录两个 JS 放到 Loon 可访问的本地脚本目录，复制插件并将两个远程脚本 URL 替换为对应本地路径，再导入本地插件。
+v0.5.0 仓库名统一为 CDT-Monitor-Plugins，当前内部脚本固定到 `v0.6.0/loon/`。原用户保留参数后将插件来源更新为上述地址。测试未发布代码时，将本目录两个 JS 放到 Loon 可访问的本地脚本目录，复制插件并将两个远程脚本 URL 替换为对应本地路径，再导入本地插件。
 
 1. 打开插件参数，保留 `config_source=module`。
 2. 填写 `access_key_id`、`access_key_secret`、`region_id`、`max_traffic_gib`；需要实例查询时填写 `instance_id`。
@@ -76,3 +76,7 @@ Loon 无 Surge `[Panel]` 面板；结果通过 Generic 返回值和脚本日志�
 开发构建及模拟测试在仓库根目录执行 `npm run build`、`npm test`。模拟测试不等同于设备验证：首次使用请确认插件可导入、参数保存后刷新成功、至少一个 cron 周期执行正常；真实启停只针对你明确选择的实例验证。
 
 官方依据：[插件参数](https://nsloon.app/docs/Plugin/)、[Script 语法](https://nsloon.app/docs/Script/script_v2)、[运行时 API](https://nsloon.app/docs/Script/script_api)。HTTP 超时转换为毫秒，并显式设置 `insecure=false` 验证 TLS 证书。
+
+## 可选 WxPusher 通知
+
+四平台共用参数与重试逻辑，默认关闭；参数、外部数据发送说明与测试方式见[项目首页](../README.md)。

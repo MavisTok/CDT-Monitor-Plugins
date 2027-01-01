@@ -28,5 +28,10 @@
   { "key": "telegram_chat_id", "default": "未设置", "description": "Telegram 接收者 Chat ID" },
   { "key": "webhook_enabled", "default": "false", "description": "Webhook 通知 true / false" },
   { "key": "webhook_url", "default": "未设置", "description": "Webhook HTTPS 地址" },
-  { "key": "webhook_authorization", "default": "未设置", "description": "Webhook Authorization 请求头；无需认证时保留未设置" }
+  { "key": "webhook_authorization", "default": "未设置", "description": "Webhook Authorization 请求头；无需认证时保留未设置" },
+  { "key": "wxpusher_enabled", "default": "false", "description": "WxPusher 通知 true / false；启用后向官方服务发送告警和日报" },
+  { "key": "wxpusher_mode", "default": "spt", "description": "spt 个人推送 / app 应用推送" },
+  { "key": "wxpusher_spt", "default": "未设置", "description": "个人推送令牌 SPT；仅 spt 模式需要" },
+  { "key": "wxpusher_app_token", "default": "未设置", "description": "应用 AppToken；仅 app 模式需要" },
+  { "key": "wxpusher_uids", "default": "未设置", "description": "接收者 UID；多个用中文逗号分隔；仅 app 模式需要" }
 ]

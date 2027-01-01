@@ -48,7 +48,8 @@ CDT.parseModuleArguments = function (argument) {
     notifications: {
       system: boolean('system_notification'),
       telegram: { enabled: boolean('telegram_enabled'), baseURL: values.telegram_base_url, botToken: values.telegram_bot_token, chatId: values.telegram_chat_id },
-      webhook: { enabled: boolean('webhook_enabled'), url: values.webhook_url, headers: headers }
+      webhook: { enabled: boolean('webhook_enabled'), url: values.webhook_url, headers: headers },
+      wxpusher: { enabled: boolean('wxpusher_enabled'), mode: values.wxpusher_mode, spt: values.wxpusher_spt, appToken: values.wxpusher_app_token, uids: values.wxpusher_uids }
     },
     accounts: [{
       id: values.account_id, name: values.account_name, enabled: true,
