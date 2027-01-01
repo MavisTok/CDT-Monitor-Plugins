@@ -14,7 +14,7 @@
 | Egern（原生 ctx API） | [Egern](egern/README.md) | https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/egern/CDT-Monitor.yaml |
 | Stash iOS/tvOS 3.7+、Mac 4.4+（参数功能 Beta） | [Stash](stash/README.md) | https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/stash/CDT-Monitor.stoverride |
 
-**v0.5.0 仓库统一更名为 `CDT-Monitor-Plugins`。** 保留旧模块的参数后，更新安装来源为上表地址。安装入口跟随 `main`，内部脚本固定到 `v0.5.1`；模块文件与对应版本标签均发布后才可下载。旧仓库重定向只用于过渡，推荐保存新地址。
+**v0.5.0 仓库统一更名为 `CDT-Monitor-Plugins`。** 保留旧模块的参数后，更新安装来源为上表地址。安装入口跟随 `main`，内部脚本固定到 `v0.6.0`；模块文件与对应版本标签均发布后才可下载。旧仓库重定向只用于过渡，推荐保存新地址。
 
 ## 第一次使用
 
@@ -29,7 +29,7 @@
 - CDT 国内/海外分类用量、额度、阈值告警与 ECS 精确实例状态。
 - 可选余额和月度实例账单；本地小时/日历史与操作日志。
 - 可选实例 IPv6 展示：模块参数设置 `ipv6=true`，多账号 JSON 在对应账号中设置 `"ipv6": true`；默认关闭。
-- 系统、Telegram、Webhook 通知，失败重试和日报。
+- 系统、Telegram、Webhook、可选 WxPusher（个人 SPT / 应用 AppToken + UID）通知，失败重试和日报。
 - 可选阈值停机、计划启停、实例保活及显式手动控制，默认只读。
 - 单账号表单配置；高级 JSON 支持 1–8 条账号/实例记录。
 
@@ -38,6 +38,11 @@ CDT 是**阿里云账号分类汇总**，不是单台 ECS 的独立用量，也�
 IPv6 功能需要 `ecs:DescribeInstances` 权限；实例未直接返回 IPv6 时，还需要 `ecs:DescribeNetworkInterfaces` 及对应网卡资源的读取权限。查询优先主网卡及主 IPv6，补查最多 10 页且总限时 3 秒；失败保留旧地址并标记缓存，不影响状态查询或自动控制。成功确认无地址时清除旧缓存。地址保存在客户端本地，请注意设备隐私。
 
 Surge 有原生面板，Loon 用 Generic 返回内容，Egern 用 Widget DSL，Stash 用 Tile。面板/Widget/Tile 只查询，不执行手动启停或自动策略。定时监控默认每 10 分钟运行，受到设备后台状态、VPN 连接、网络及云端统计延迟影响。
+
+## WxPusher（可选）
+
+在四个平台的参数表开启 `wxpusher_enabled=true`；默认关闭。个人模式 `wxpusher_mode=spt`，仅填写 `wxpusher_spt`；应用模式 `wxpusher_mode=app`，填写 `wxpusher_app_token` 与 `wxpusher_uids`（多个 UID 用中文逗号分隔）。未使用字段保留“未设置”。高级 JSON 使用 `notifications.wxpusher`（见配置示例）。
+启用后告警、错误、日报和主动通知测试会将通知内容发往 WxPusher 官方 HTTPS 接口；不要提交真实令牌或 UID，面板/Widget/Tile 不发通知。运行 CDT-Notify-Test 检查；应用模式逐个核对响应中的 UID（每个目标恰好确认一次，顺序不限）；接口确认仅表示任务已受理，不代表送达。失败留在本地队列重试，超时或部分接收失败可能重复送达。这个通道不会开启 ECS 控制。
 
 ## 手动操作速查
 

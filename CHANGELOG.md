@@ -1,5 +1,12 @@
 # 更新记录
 
+## v0.6.0 — 2027-01-01
+
+- 移植上游 v2.2.0 的独立 WxPusher 通知，支持个人 SPT 和应用 AppToken + UID，默认关闭，与现有渠道并行。
+- 复用本地有界通知队列；严格校验 HTTP 与逐接收者确认，令牌和 UID 不出现在错误/历史通知内容，失败待重试。
+- 四平台参数表、示例、说明和配套脚本同步更新；未改变云控制、账号及存储 key。
+- 上游来源：MIT [v2.2.0](https://github.com/wang4386/CDT-Monitor/releases/tag/v2.2.0)，[PR #37](https://github.com/wang4386/CDT-Monitor/pull/37) 与 [PR #40](https://github.com/wang4386/CDT-Monitor/pull/40)，tag commit 93050f8762566c42048c40d18fd00fe0deaec71b。
+
 ## v0.5.1 — 2026-11-21
 
 - 可选展示实例 IPv6，必要时分页补查主、副网卡；失败保留缓存且不改变控制判断。

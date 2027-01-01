@@ -455,3 +455,67 @@ test('Stash Setup imports explicit editor JSON and rejects Tile; local history u
   assert.equal(history.requests.length, 0);
   assert.ok(JSON.parse(history.result.result)[0].hourly.length);
 });
+
+test('WxPusher personal mode posts only on enabled notification entry; no ECS actions or credentials in notice', async () => {
+  const token = 'SPT_demo_only1234';
+  const c = config(); c.notifications.wxpusher = { enabled: true, mode: 'spt', spt: token };
+  const accepted = { code: 1000, success: true, data: [{ code: 1000 }] };
+  const handler = (p, o) => o.url.includes('wxpusher.') ? { json: accepted } : undefined;
+  const panel = await run({ c, handler }); assert.equal(panel.requests.some(r => r.options.url.includes('wxpusher.')), false);
+  const r = await run({ c, op: 'test-notify', handler });
+  const requests = r.requests.filter(v => v.options.url.includes('wxpusher.'));
+  assert.equal(requests.length, 1);
+  const o = requests[0].options; assert.equal(o.url, 'https://wxpusher.zjiecode.com/api/send/message/simple-push');
+  assert.equal(o['auto-redirect'], false); assert.equal(o['auto-cookie'], false);
+  const body = JSON.parse(o.body); assert.equal(body.spt, token); assert.equal(body.contentType, 1);
+  assert.match(body.content, /通知测试/); assert.doesNotMatch(body.content, /testAK|testSecret|SPT_demo/);
+  assert.equal(r.state.outbox.length, 0); assert.equal(r.notifications.length, 1);
+  assert.equal(r.requests.some(v => /^(Start|Stop)Instance$/.test(v.params.Action)), false);
+});
+
+test('WxPusher app mode dedupes recipients and keeps failed or ambiguous acceptance in outbox', async () => {
+  const c = config(); c.notifications.wxpusher = { enabled: true, mode: 'app', appToken: 'AT_demo', uids: 'UID_aaa，UID_bbb,UID_aaa' };
+  const a = { uid: 'UID_aaa', code: 1000 }, b = { uid: 'UID_bbb', code: 1000 };
+  for (const data of [[a, b], [b, a]]) {
+    const r = await run({ c, op: 'test-notify', handler: (p, o) => o.url.includes('wxpusher.') ? { json: { code: 1000, data } } : undefined });
+    assert.equal(r.state.outbox.length, 0);
+  }
+  const responses = [
+    { json: { code: 1000, data: [a, { ...b, code: 1001 }] } },
+    { json: { code: 1000, data: [a] } },
+    { json: { code: 1000, data: [a, a] } },
+    { json: { code: 1000, data: [a, { uid: 'UID_other', code: 1000 }] } },
+    { json: { code: 1000, data: [{ uid: 'UID_other', code: 1000 }, { uid: 'UID_unknown', code: 1000 }] } },
+    { json: { code: 1000, data: [a, { code: 1000 }] } },
+    { json: { code: 1000, data: [a, { uid: null, code: 1000 }] } },
+    { json: { code: 1000, data: [a, b, b] } },
+    { json: { code: 1000, success: false, data: [a, b] } },
+    { json: { code: 1000, data: [a, { ...b, success: false }] } },
+    { status: 302, json: { code: 1000, data: [a, b] } },
+    { raw: 'AT_demo raw failure' }, { response: {}, json: { code: 1000, data: [a, b] } }
+  ];
+  for (const response of responses) {
+    const r = await run({ c, op: 'test-notify', handler: (p, o) => o.url.includes('wxpusher.') ? response : undefined });
+    assert.deepEqual(r.state.outbox[0].channels, ['wxpusher']);
+    assert.equal(r.notifications.length, 1); assert.doesNotMatch(JSON.stringify(r.state), /AT_demo/);
+    const o = r.requests.find(v => v.options.url.includes('wxpusher.')).options;
+    assert.equal(o.url, 'https://wxpusher.zjiecode.com/api/send/message');
+    assert.deepEqual(JSON.parse(o.body).uids, ['UID_aaa', 'UID_bbb']);
+    const retry = await run({ c, store: r.store, op: 'monitor', handler: (p, o) => o.url.includes('wxpusher.') ? { json: { code: 1000, data: [b, a] } } : undefined });
+    assert.equal(retry.state.outbox.length, 0); assert.equal(retry.notifications.length, 0);
+  }
+});
+
+test('WxPusher module default disabled; valid opt-in works in Loon and Stash transports', async () => {
+  const values = { access_key_id: 'testAK', access_key_secret: 'testSecret', wxpusher_enabled: 'true', wxpusher_spt: 'SPT_demo_only1234' };
+  const reply = (p, o) => o.url.includes('wxpusher.') ? { json: { code: 1000, data: [{ code: 1000 }] } } : undefined;
+  for (const opts of [{ loonName: 'CDT-Notify-Test', source: fs.readFileSync(require.resolve('../loon/cdt-monitor.js'), 'utf8') }, { stashName: 'CDT-Notify-Test', source: fs.readFileSync(require.resolve('../stash/cdt-monitor.js'), 'utf8') }]) {
+    const r = await run({ c: null, ...opts, argument: values, handler: reply });
+    const o = r.requests.find(v => v.options.url.includes('wxpusher.')).options;
+    assert.equal(o.insecure, false); assert.equal(o['auto-redirect'], false);
+    assert.equal(o.timeout, opts.loonName ? 10000 : 10);
+    assert.equal(JSON.parse(r.store.get('cdt.local.module-state.v1')).outbox.length, 0);
+  }
+  const invalid = await run({ c: null, argument: await moduleArgument({ wxpusher_enabled: 'true' },'CDT-Notify-Test') });
+  assert.equal(invalid.requests.length, 0); assert.equal(invalid.result.style, 'error');
+});

@@ -26,7 +26,7 @@ https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/e
 | CDT-Refresh | 手动查询流量、状态和可选账单；Widget 的只读入口 |
 | CDT-Monitor | 每10分钟的 schedule：执行查询、已启用的策略、日报及通知重试 |
 | CDT-History | 输出历史与操作日志 JSON 到脚本日志 |
-| CDT-Notify-Test | 测试系统、Telegram、Webhook 已启用通道 |
+| CDT-Notify-Test | 测试系统、Telegram、Webhook、WxPusher 已启用通道 |
 | CDT-Start / CDT-Stop | 仅手动运行的 Generic 控制入口，勿配置为 Widget |
 | CDT-Setup | 仅手动导入高级 config_json |
 
@@ -47,3 +47,7 @@ Telegram 与 Webhook 在表单启用并填入接收信息，使用 CDT-Notify-Te
 模块是 JSON 兼容 YAML，Egern 可按 YAML 解析。未发布测试时可把 JS 放到本地，复制模块并修改 `script_url`。在 iOS 实机验证模块导入、环境变量保存、Refresh Widget、通知以及至少一个定时周期；真实启停需使用自己明确选择的实例。
 
 依据：[模块](https://egernapp.com/docs/configuration/modules)、[环境变量](https://egernapp.com/docs/configuration/env)、[脚本 API](https://egernapp.com/docs/javascript-api)。
+
+## 可选 WxPusher 通知
+
+四平台共用参数与重试逻辑，默认关闭；参数、外部数据发送说明与测试方式见[项目首页](../README.md)。

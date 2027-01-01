@@ -38,7 +38,7 @@ https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/s
 3. 启用并保存模块，确保脚本功能已开启，刷新 **CDT Monitor** 面板。
 4. 以后直接在模块参数表修改设置，下一次执行生效。默认只读，每 10 分钟查询一次。
 
-**只启用一份 CDT 模块。** GitHub 仅分发公开代码，监控计算和数据存储在 Surge 本地完成；查询直接请求阿里云，可选通知请求你配置的 Telegram / Webhook。不要把 AccessKey、Token 或已填写的配置提交到仓库、安装 URL 或 Issue。首次下载和更新需能访问 `raw.githubusercontent.com`，无需部署后台或启用 MITM。
+**只启用一份 CDT 模块。** GitHub 仅分发公开代码，监控计算和数据存储在 Surge 本地完成；查询直接请求阿里云，可选通知请求你配置的 Telegram / Webhook / WxPusher。不要把 AccessKey、Token 或已填写的配置提交到仓库、安装 URL 或 Issue。首次下载和更新需能访问 `raw.githubusercontent.com`，无需部署后台或启用 MITM。
 
 完整模块需 Surge iOS 5.9.0+ 或 Mac 5.7.5+。Mac 参数表从 5.5.0 起可用，面板需 5.7.5。[官方模块参数说明](https://manual.nssurge.com/profile/module.html)、[面板版本要求](https://manual.nssurge.com/tools/panel.html)、[iOS 更新记录](https://kb.nssurge.com/surge-knowledge-base/release-notes/surge-ios)
 
@@ -46,7 +46,7 @@ https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/s
 
 ### 更新与旧版迁移
 
-安装入口使用新仓库的 `/refs/heads/main/surge/`，模块内 JS 固定到配套发布标签（本版为 `v0.5.1`）；更新模块会同时获取新版脚本引用。模块名称、参数字段和数据 key 保持兼容。旧来源先保留参数，修改来源后检查并应用；若客户端只能重新安装，填回原参数。
+安装入口使用新仓库的 `/refs/heads/main/surge/`，模块内 JS 固定到配套发布标签（本版为 `v0.6.0`）；更新模块会同时获取新版脚本引用。模块名称、参数字段和数据 key 保持兼容。旧来源先保留参数，修改来源后检查并应用；若客户端只能重新安装，填回原参数。
 
 **如果以前按聊天或旧 Release 说明使用了 `/v0.3.1/`、`/v0.3.2/` 等地址：这些地址固定在旧版本，“更新模块”仍只会下载那个版本。需要一次性把安装来源换成上面的持续更新地址。** 先保留已填写参数；若 Surge 当前版本提供修改来源 URL 的入口，可在原模块中修改。若没有该入口，需要停用旧模块、从持续更新地址安装一次并填回参数。后续不再按版本号重新安装，只启用一份 CDT 模块。仓库更新无法自动更换手机上已保存的安装来源。
 
@@ -107,6 +107,11 @@ https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/s
 | `webhook_enabled` | `false` | Webhook 通知 true / false |
 | `webhook_url` | `未设置` | Webhook HTTPS 地址 |
 | `webhook_authorization` | `未设置` | Webhook Authorization 请求头；无需认证时保留未设置 |
+| `wxpusher_enabled` | `false` | WxPusher 通知 true / false |
+| `wxpusher_mode` | `spt` | spt 个人推送 / app 应用推送 |
+| `wxpusher_spt` | `未设置` | 个人 SPT；仅 spt 模式 |
+| `wxpusher_app_token` | `未设置` | 应用 AppToken；仅 app 模式 |
+| `wxpusher_uids` | `未设置` | 接收者 UID；多个用中文逗号；仅 app 模式 |
 
 <!-- MODULE_PARAMETER_TABLE_END -->
 
@@ -126,7 +131,7 @@ https://raw.githubusercontent.com/MavisTok/CDT-Monitor-Plugins/refs/heads/main/s
 - 国内/海外 CDT 用量、额度、使用比例、阈值通知。
 - ECS 精确实例状态查询；可选手动启动/停止、阈值停机、每日定时启停、实例保活。
 - 查询失败保留缓存并明确显示错误；任何自动/手动实例控制都要求本轮成功取得流量和精确实例状态。
-- 本机系统通知；可选 Telegram、JSON Webhook；失败的外部通知保存到本地队列，下轮重试。
+- 本机系统通知；可选 Telegram、JSON Webhook、WxPusher；失败的外部通知保存到本地队列，下轮重试。
 - 指定时间的流量状态日报；保存最近 720 个小时快照、180 个日快照和每条记录最近 100 条操作日志。
 - 可选余额、月度实例账单查询，缓存 6 小时；账单通过 `NextToken` 翻页，最多 10 页；不完整结果不会覆盖旧金额。
 - 普通停机 `KeepCharging`、节省停机 `StopCharging`。是否支持节省停机由阿里云实例实际条件决定；模块不发送强制停机参数。

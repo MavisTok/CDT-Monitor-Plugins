@@ -66,7 +66,9 @@ const labels = {
   request_timeout_seconds: '请求超时秒数', system_notification: '系统通知开关',
   telegram_enabled: 'Telegram通知开关', telegram_base_url: 'Telegram接口地址',
   telegram_bot_token: 'Telegram机器人Token', telegram_chat_id: 'Telegram接收者ID',
-  webhook_enabled: 'Webhook通知开关', webhook_url: 'Webhook地址', webhook_authorization: 'Webhook认证'
+  webhook_enabled: 'Webhook通知开关', webhook_url: 'Webhook地址', webhook_authorization: 'Webhook认证',
+  wxpusher_enabled: 'WxPusher通知开关', wxpusher_mode: 'WxPusher模式',
+  wxpusher_spt: 'WxPusher个人令牌', wxpusher_app_token: 'WxPusher应用Token', wxpusher_uids: 'WxPusher接收者UID'
 };
 const descriptions = {
   config_source: '普通单账号保持module：填好两项密钥并保存后运行CDT-Refresh；local用于已导入的高级多账号JSON',
@@ -78,7 +80,7 @@ const taskDescriptions = {
   'CDT-Monitor': '自动监控：每10分钟查询，执行已开启的自动策略、日报及通知重试',
   'CDT-Refresh': '日常使用：手动查询流量、实例和可选账单，不执行自动启停',
   'CDT-History': '查看历史：将小时、日快照及操作记录输出到脚本日志',
-  'CDT-Notify-Test': '测试通知：向已启用的系统、Telegram和Webhook通道发送测试消息',
+  'CDT-Notify-Test': '测试通知：向已启用的系统、Telegram、Webhook和WxPusher通道发送测试消息',
   'CDT-Start': '手动开机：需开启控制总开关并填写控制账号及完整实例ID',
   'CDT-Stop': '手动关机：需开启控制总开关并填写控制账号及完整实例ID'
 };

@@ -108,6 +108,7 @@
     if (n.system) channels.push('system');
     if (n.telegram.enabled) channels.push('telegram');
     if (n.webhook.enabled) channels.push('webhook');
+    if (n.wxpusher.enabled) channels.push('wxpusher');
     if (channels.length) state.outbox.push({ key: key, title: safe(title), body: safe(body), channels: channels, attempts: 0, at: new Date().toISOString() });
     state.outbox = state.outbox.slice(-30);
     var keys = Object.keys(state.notifications).sort(function (a, b) { return state.notifications[b] - state.notifications[a]; });
@@ -129,6 +130,8 @@
           } else if (channel === 'webhook' && n.webhook.enabled) {
             // Webhook may legitimately return 204 or plain text: use its own callback.
             await sendWebhook(event, n.webhook);
+          } else if (channel === 'wxpusher' && n.wxpusher.enabled) {
+            await sendWxPusher(event, n.wxpusher);
           }
           event.channels = event.channels.filter(function (v) { return v !== channel; });
         } catch (_) { event.attempts++; }
@@ -136,6 +139,34 @@
     }));
     state.outbox = state.outbox.filter(function (event) { return event.channels.length > 0; });
     save();
+  }
+  async function sendWxPusher(event, settings) {
+    // The endpoint is fixed to the official HTTPS host. Use the same guarded,
+    // no-cookie/no-redirect request path as other credential-bearing requests.
+    var root = 'https://wxpusher.zjiecode.com/api/send/message';
+    var uids = CDT.wxUIDs(settings.uids);
+    var personal = settings.mode === 'spt';
+    var payload = personal
+      ? { spt: settings.spt, content: event.title + '\n' + event.body, contentType: 1 }
+      : { appToken: settings.appToken, summary: Array.from(event.title).slice(0, 100).join(''), content: event.body, contentType: 1, uids: uids };
+    var r = await request({ url: root + (personal ? '/simple-push' : ''), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    function accepted(value) {
+      return value && value.code === 1000 && (!Object.prototype.hasOwnProperty.call(value, 'success') || value.success === true);
+    }
+    // A 2xx or top-level success alone is not delivery acceptance.
+    CDT.assert(accepted(r) && Array.isArray(r.data) && r.data.length === (personal ? 1 : uids.length) && r.data.every(accepted), 'WxPusher 未确认接收');
+    // App-mode rows carry the target UID. Require each requested UID exactly
+    // once, regardless of order; duplicate or unrelated success rows cannot
+    // acknowledge a different recipient. SPT has its separate response contract.
+    if (!personal) {
+      var remaining = Object.create(null);
+      uids.forEach(function (uid) { remaining[uid] = true; });
+      CDT.assert(r.data.every(function (row) {
+        if (typeof row.uid !== 'string' || !remaining[row.uid]) return false;
+        delete remaining[row.uid];
+        return true;
+      }) && Object.keys(remaining).length === 0, 'WxPusher 未确认接收');
+    }
   }
   function sendWebhook(event, settings) {
     guard();
