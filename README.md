@@ -42,7 +42,7 @@ Surge 有原生面板，Loon 用 Generic 返回内容，Egern 用 Widget DSL，S
 ## WxPusher（可选）
 
 在四个平台的参数表开启 `wxpusher_enabled=true`；默认关闭。个人模式 `wxpusher_mode=spt`，仅填写 `wxpusher_spt`；应用模式 `wxpusher_mode=app`，填写 `wxpusher_app_token` 与 `wxpusher_uids`（多个 UID 用中文逗号分隔）。未使用字段保留“未设置”。高级 JSON 使用 `notifications.wxpusher`（见配置示例）。
-启用后告警、错误、日报和主动通知测试会将通知内容发往 WxPusher 官方 HTTPS 接口；不要提交真实令牌或 UID，面板/Widget/Tile 不发通知。运行 CDT-Notify-Test 检查；失败留在本地队列重试，超时或部分接收失败可能重复送达。这个通道不会开启 ECS 控制。
+启用后告警、错误、日报和主动通知测试会将通知内容发往 WxPusher 官方 HTTPS 接口；不要提交真实令牌或 UID，面板/Widget/Tile 不发通知。运行 CDT-Notify-Test 检查；应用模式逐个核对响应中的 UID（每个目标恰好确认一次，顺序不限）；接口确认仅表示任务已受理，不代表送达。失败留在本地队列重试，超时或部分接收失败可能重复送达。这个通道不会开启 ECS 控制。
 
 ## 手动操作速查
 

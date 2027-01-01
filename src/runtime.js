@@ -155,6 +155,18 @@
     }
     // A 2xx or top-level success alone is not delivery acceptance.
     CDT.assert(accepted(r) && Array.isArray(r.data) && r.data.length === (personal ? 1 : uids.length) && r.data.every(accepted), 'WxPusher 未确认接收');
+    // App-mode rows carry the target UID. Require each requested UID exactly
+    // once, regardless of order; duplicate or unrelated success rows cannot
+    // acknowledge a different recipient. SPT has its separate response contract.
+    if (!personal) {
+      var remaining = Object.create(null);
+      uids.forEach(function (uid) { remaining[uid] = true; });
+      CDT.assert(r.data.every(function (row) {
+        if (typeof row.uid !== 'string' || !remaining[row.uid]) return false;
+        delete remaining[row.uid];
+        return true;
+      }) && Object.keys(remaining).length === 0, 'WxPusher 未确认接收');
+    }
   }
   function sendWebhook(event, settings) {
     guard();

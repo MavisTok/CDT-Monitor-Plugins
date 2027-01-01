@@ -475,13 +475,24 @@ test('WxPusher personal mode posts only on enabled notification entry; no ECS ac
 
 test('WxPusher app mode dedupes recipients and keeps failed or ambiguous acceptance in outbox', async () => {
   const c = config(); c.notifications.wxpusher = { enabled: true, mode: 'app', appToken: 'AT_demo', uids: 'UID_aaa，UID_bbb,UID_aaa' };
+  const a = { uid: 'UID_aaa', code: 1000 }, b = { uid: 'UID_bbb', code: 1000 };
+  for (const data of [[a, b], [b, a]]) {
+    const r = await run({ c, op: 'test-notify', handler: (p, o) => o.url.includes('wxpusher.') ? { json: { code: 1000, data } } : undefined });
+    assert.equal(r.state.outbox.length, 0);
+  }
   const responses = [
-    { json: { code: 1000, data: [{ code: 1000 }, { code: 1001 }] } },
-    { json: { code: 1000, data: [{ code: 1000 }] } },
-    { json: { code: 1000, success: false, data: [{ code: 1000 }, { code: 1000 }] } },
-    { json: { code: 1000, data: [{ code: 1000 }, { code: 1000, success: false }] } },
-    { status: 302, json: { code: 1000, data: [{ code: 1000 }, { code: 1000 }] } },
-    { raw: 'AT_demo raw failure' }, { response: {}, json: { code: 1000, data: [{ code: 1000 }, { code: 1000 }] } }
+    { json: { code: 1000, data: [a, { ...b, code: 1001 }] } },
+    { json: { code: 1000, data: [a] } },
+    { json: { code: 1000, data: [a, a] } },
+    { json: { code: 1000, data: [a, { uid: 'UID_other', code: 1000 }] } },
+    { json: { code: 1000, data: [{ uid: 'UID_other', code: 1000 }, { uid: 'UID_unknown', code: 1000 }] } },
+    { json: { code: 1000, data: [a, { code: 1000 }] } },
+    { json: { code: 1000, data: [a, { uid: null, code: 1000 }] } },
+    { json: { code: 1000, data: [a, b, b] } },
+    { json: { code: 1000, success: false, data: [a, b] } },
+    { json: { code: 1000, data: [a, { ...b, success: false }] } },
+    { status: 302, json: { code: 1000, data: [a, b] } },
+    { raw: 'AT_demo raw failure' }, { response: {}, json: { code: 1000, data: [a, b] } }
   ];
   for (const response of responses) {
     const r = await run({ c, op: 'test-notify', handler: (p, o) => o.url.includes('wxpusher.') ? response : undefined });
@@ -490,7 +501,7 @@ test('WxPusher app mode dedupes recipients and keeps failed or ambiguous accepta
     const o = r.requests.find(v => v.options.url.includes('wxpusher.')).options;
     assert.equal(o.url, 'https://wxpusher.zjiecode.com/api/send/message');
     assert.deepEqual(JSON.parse(o.body).uids, ['UID_aaa', 'UID_bbb']);
-    const retry = await run({ c, store: r.store, op: 'monitor', handler: (p, o) => o.url.includes('wxpusher.') ? { json: { code: 1000, data: [{ code: 1000 }, { code: 1000 }] } } : undefined });
+    const retry = await run({ c, store: r.store, op: 'monitor', handler: (p, o) => o.url.includes('wxpusher.') ? { json: { code: 1000, data: [b, a] } } : undefined });
     assert.equal(retry.state.outbox.length, 0); assert.equal(retry.notifications.length, 0);
   }
 });
